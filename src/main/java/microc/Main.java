@@ -2,6 +2,7 @@ package microc;
 
 import org.antlr.v4.runtime.*;
 import java.nio.file.Path;
+import java.util.List;
 
 public class Main {
 
@@ -41,6 +42,9 @@ public class Main {
             var tree = parser.translationUnit();
             new ChequeoSemantico().visit(tree);
             System.out.println("Chequeo semántico OK");
+
+            List<Paso> codigo = new GeneradorIR().generar(tree);
+            for (Paso p : codigo) System.out.println(p);
         } catch (RuntimeException ex) {
             System.err.println(ex.getMessage());
             System.exit(1);

@@ -5,7 +5,8 @@ import org.antlr.v4.runtime.tree.TerminalNode;
 import microc.TablaSimbolos.Categoria;
 import microc.TablaSimbolos.ErrorSemantico;
 import microc.TablaSimbolos.Simbolo;
-
+import microc.MicroCBaseVisitor;
+import microc.MicroCParser;
 import java.math.BigInteger;
 import java.util.*;
 
