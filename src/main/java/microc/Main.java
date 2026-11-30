@@ -2,6 +2,7 @@ package microc;
 
 import org.antlr.v4.runtime.*;
 import java.nio.file.Path;
+import java.util.List;
 
 public class Main {
 
@@ -12,6 +13,10 @@ public class Main {
         @Override
         public void syntaxError(Recognizer<?, ?> r, Object sym, int line,
                                 int col, String msg, RecognitionException e) {
+            if (sym instanceof Token t && t.getType() == MicroCLexer.UNCLOSED_COMMENT) {
+                throw new RuntimeException("Error LEXICO [" + t.getLine() + ":"
+                        + (t.getCharPositionInLine() + 1) + "] comentario sin cerrar");
+            }
             throw new RuntimeException(
                     "Error " + fase + " [" + line + ":" + (col + 1) + "] " + msg);
         }
@@ -35,7 +40,11 @@ public class Main {
 
         try {
             var tree = parser.translationUnit();
-            System.out.println(tree.toStringTree(parser));
+            new ChequeoSemantico().visit(tree);
+            System.out.println("Chequeo semántico OK");
+
+            List<Paso> codigo = new GeneradorIR().generar(tree);
+            for (Paso p : codigo) System.out.println(p);
         } catch (RuntimeException ex) {
             System.err.println(ex.getMessage());
             System.exit(1);
