@@ -1,26 +1,36 @@
 # Compilador Micro-C
 
+Compilador de **µ-C (Micro-C)
+
+## Características
+
+- Análisis léxico y sintáctico con ANTLR 4 (`src/main/antlr4/microc/MicroC.g4`).
+- Análisis semántico: declaración antes de uso, redeclaración, `main` sin parámetros, tipos, `break`/`continue` en ciclos, `return`, argumentos y rango de 16 bits.
+- Optimización: plegado de constantes (`--sin-plegar` la desactiva).
+- Generación de LLVM IR: `if`/`else`, `while`, `repeat-until`, funciones, `printf` y `scanf`.
+- Interfaz web con editor, entrada estándar, salida, LLVM IR y árbol de análisis.
+
+## Decisiones
+
+- `int` y `char` son de 16 bits; `main` devuelve `i32`.
+- Se reporta solo el primer error.
+- Comentarios con `/* ... */`.
+
 ## Requisitos
-- JDK 21
-- LLVM 15 o superior (clang), con la librería de C de Windows
 
-## Compilar
-En IntelliJ: Build → Build Project (Ctrl + F9).
+- JDK 21, Maven y LLVM (`winget install LLVM.LLVM`).
 
-## Ejecutar el compilador
-Desde la raíz del proyecto:
+## Compilar y usar
 
-    java -cp target\classes;C:\Users\Valeria Romero\.m2\repository\org\antlr\antlr4-runtime\4.13.2\antlr4-runtime-4.13.2.jar microc.Main pruebas\ok.c
+En IntelliJ: **Reload Maven** y **Build Project**.
 
-Si el análisis es correcto imprime `Exitoso` y genera `pruebas\ok.ll`.
-Si hay error, imprime el tipo (LEXICO, SINTACTICO o SEMANTICO) con línea y columna, y no genera archivo.
+```powershell
+java -cp "target\classes;C:\Users\TU_USUARIO\.m2\repository\org\antlr\antlr4-runtime\4.13.2\antlr4-runtime-4.13.2.jar" microc.Main pruebas\ok.c
+clang pruebas\ok.ll -o pruebas\ok.exe -Xlinker /defaultlib:legacy_stdio_definitions.lib
+.\pruebas\ok.exe
+```
 
-## Ejecutar el programa generado
-    "C:\Program Files\LLVM\bin\clang.exe" pruebas\ok.ll -o pruebas\ok.exe -Xlinker /defaultlib:legacy_stdio_definitions.lib
-    pruebas\ok.exe
+## Interfaz web
 
-## Decisiones de diseño
-- `int` y `char` se representan como `i32` en LLVM. [Pendiente: confirmar si deben ser de 16 bits.]
-- Las variables se guardan en memoria (`alloca`), y los parámetros se pasan por valor.
-- Optimizaciones: plegado de constantes (`PlegadoConstantes`). [Agregar la segunda.]
-- Los errores se detienen en el primero.
+Corre `microc.ServidorWeb` y abre `http://localhost:8081`.
+
