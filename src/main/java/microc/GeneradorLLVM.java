@@ -456,4 +456,18 @@ public class GeneradorLLVM extends MicroCBaseVisitor<String> {
                 .append(bytes.length + 1).append(" x i8] c\"").append(cod).append("\"\n");
         return nombre;
     }
+
+    @Override
+    public String visitRepeatUntil(MicroCParser.RepeatUntilContext ctx) {
+        String cuerpo = etiquetaNueva(), cond = etiquetaNueva(), fin = etiquetaNueva();
+        marcar(cuerpo);
+        ciclos.push(new String[]{cond, fin});
+        visit(ctx.statementList());
+        ciclos.pop();
+        marcar(cond);
+        String c = comoCondicion(gen(ctx.expression()));
+        terminador("br i1 " + c + ", label %" + fin + ", label %" + cuerpo);
+        marcar(fin);
+        return null;
+    }
 }
