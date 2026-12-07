@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Compilador Micro-C</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --pink: #ff3fd0;
+            --rose: #ff8fd8;
+            --blush: #ffd6f0;
+            --lilac: #c9a6ff;
+            --cyan: #7ef3ff;
+            --bg: #0b0511;
+            --panel: rgba(26, 10, 36, .78);
+            --line: rgba(255, 120, 220, .28);
+            --text: #fbeeff;
+            --muted: #a48bbd;
+            --code: #0d0712;
+            --mono: "JetBrains Mono", Consolas, "Courier New", monospace;
+            --display: "Orbitron", system-ui, sans-serif;
+            --ui: "Rajdhani", "Segoe UI", system-ui, sans-serif;
+        }
+
+        * { box-sizing: border-box; }
+        [hidden] { display: none !important; }
+        html, body { height: 100%; }
+
+        body {
+            margin: 0; display: flex; flex-direction: column; overflow: hidden;
+            font-family: var(--ui); font-size: 15px; color: var(--text);
+            background:
+                    radial-gradient(900px 520px at 90% -10%, rgba(255, 63, 208, .26), transparent 60%),
+                    radial-gradient(760px 520px at -8% 108%, rgba(201, 166, 255, .22), transparent 60%),
+                    var(--bg);
+        }
+        body::before {
+            content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 50;
+            background: repeating-linear-gradient(0deg, rgba(255,255,255,.02) 0 1px, transparent 1px 3px);
+        }
+        body::after {
+            content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+            background-image:
+                    linear-gradient(rgba(255, 120, 220, .06) 1px, transparent 1px),
+                    linear-gradient(90deg, rgba(255, 120, 220, .06) 1px, transparent 1px);
+            background-size: 44px 44px;
+            mask-image: radial-gradient(ellipse at center, #000 40%, transparent 80%);
+        }
+
+        /* cabecera */
+        header {
+            position: relative; z-index: 1;
+            display: flex; align-items: center; gap: 18px; padding: 14px 24px;
+            background: rgba(14, 5, 22, .85); border-bottom: 1px solid var(--line);
+            box-shadow: 0 8px 30px rgba(255, 63, 208, .14);
+        }
+        .marca {
+            width: 42px; height: 42px; display: grid; place-items: center;
+            clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+            background: linear-gradient(135deg, var(--rose), var(--lilac));
+            font-family: var(--display); font-weight: 900; font-size: 18px; color: #2a0a24;
+        }
+        .titulo h1 {
+            margin: 0; font-family: var(--display); font-size: 17px; font-weight: 700;
+            letter-spacing: .14em; color: var(--blush);
+            text-shadow: 0 0 12px rgba(255, 63, 208, .8);
+        }
+        .titulo span { font-size: 13px; color: var(--cyan); letter-spacing: .06em; opacity: .85; }
+        .espacio { flex: 1; }
+        .estado-sistema {
+            font-size: 12px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase;
+            color: var(--cyan); display: flex; align-items: center; gap: 8px;
+        }
+        .estado-sistema::before {
+            content: ""; width: 7px; height: 7px; border-radius: 50%;
+            background: var(--cyan); box-shadow: 0 0 10px var(--cyan);
+        }
+
+        .switch {
+            display: flex; align-items: center; gap: 10px; cursor: pointer; user-select: none;
+            font-weight: 600; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--blush);
+        }
+        .switch input { display: none; }
+        .switch .pista {
+            width: 46px; height: 24px; position: relative; transition: .2s;
+            border: 1px solid var(--rose); background: rgba(255, 63, 208, .1); border-radius: 999px;
+        }
+        .switch .pista::after {
+            content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%;
+            background: var(--rose); box-shadow: 0 0 8px var(--pink); transition: .2s;
+        }
+        .switch input:checked + .pista { background: linear-gradient(90deg, rgba(255,63,208,.5), rgba(201,166,255,.5)); }
+        .switch input:checked + .pista::after { transform: translateX(22px); background: #fff; }
+
+        /* botones */
+        .btn {
+            font-family: var(--ui); font-weight: 700; font-size: 14px; letter-spacing: .08em;
+            color: var(--blush); background: rgba(255, 63, 208, .12);
+            border: 1px solid rgba(255, 143, 216, .5); border-radius: 999px;
+            padding: 8px 18px; cursor: pointer; transition: .15s;
+        }
+        .btn:hover { background: rgba(255, 63, 208, .24); box-shadow: 0 0 16px rgba(255, 63, 208, .45); }
+        .btn:disabled { opacity: .5; cursor: default; box-shadow: none; }
+        .btn.sec { padding: 5px 13px; font-size: 12px; }
+        .btn.primario {
+            display: flex; align-items: center; gap: 10px; color: #2a0a24; border: 0;
+            background: linear-gradient(90deg, #ff8fd8, #c9a6ff); box-shadow: 0 0 20px rgba(255, 63, 208, .55);
+        }
+        .btn.primario:hover { box-shadow: 0 0 30px rgba(255, 63, 208, .85); }
+        kbd {
+            font-family: var(--mono); font-size: 11px; padding: 2px 7px;
+            background: rgba(0, 0, 0, .2); color: #2a0a24; border-radius: 999px;
+        }
+
+        /* estructura: tres columnas */
+        main {
+            position: relative; z-index: 1; flex: 1; min-height: 0;
+            display: grid; grid-template-columns: 210px minmax(0, 1.15fr) minmax(0, 1fr);
+            grid-template-rows: minmax(0, 1fr);
+            gap: 18px; padding: 18px;
+        }
+        .columna { min-height: 0; display: grid; gap: 18px; }
+        .col-codigo { grid-template-rows: minmax(0, 1fr) auto; }
+
+        .card {
+            position: relative; min-height: 0; display: flex; flex-direction: column; overflow: hidden;
+            background: var(--panel); border: 1px solid var(--line); border-radius: 18px;
+            box-shadow: 0 0 24px rgba(255, 63, 208, .12), inset 0 0 40px rgba(255, 63, 208, .04);
+            backdrop-filter: blur(6px);
+        }
+        .card-head {
+            display: flex; align-items: center; gap: 10px; padding: 12px 16px;
+            border-bottom: 1px solid var(--line);
+            font-weight: 600; font-size: 13px; letter-spacing: .16em; text-transform: uppercase; color: var(--rose);
+        }
+        .card-head::before { content: "✦"; color: var(--pink); text-shadow: 0 0 8px var(--pink); }
+
+        /* recientes */
+        .recientes { list-style: none; margin: 0; padding: 8px; overflow: auto; flex: 1; }
+        .recientes li {
+            padding: 9px 12px; margin-bottom: 4px; border-radius: 12px;
+            font-size: 14px; color: var(--text); cursor: pointer; transition: .15s;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .recientes li:hover { background: rgba(255, 63, 208, .12); color: var(--blush); }
+        .recientes .vacio { color: var(--muted); cursor: default; }
+        .recientes .vacio:hover { background: none; color: var(--muted); }
+
+        .chip {
+            padding: 4px 12px; font-family: var(--mono); font-size: 12px; font-weight: 400;
+            letter-spacing: 0; text-transform: none; color: var(--cyan);
+            border: 1px solid rgba(126, 243, 255, .4); background: rgba(126, 243, 255, .08); border-radius: 999px;
+        }
+        .chip::before { content: none; }
+
+        /* editor */
+        .editor {
+            flex: 1; min-height: 0; display: grid; grid-template-columns: auto minmax(0, 1fr);
+            background: var(--code); font-family: var(--mono); font-size: 14px; line-height: 1.65;
+        }
+        .nums {
+            padding: 12px 12px 12px 14px; color: #5f4a7a; text-align: right;
+            white-space: pre; overflow: hidden; user-select: none;
+            border-right: 1px solid rgba(255, 120, 220, .15);
+        }
+        .codigo, .entrada {
+            font-family: var(--mono); border: 0; outline: none; resize: none;
+            background: transparent; color: #fbeeff; tab-size: 4; caret-color: var(--rose);
+        }
+        .codigo { padding: 12px 14px; white-space: pre; overflow: auto; min-height: 0; }
+        .codigo::placeholder, .entrada::placeholder { color: #715a87; }
+        .codigo::selection, .entrada::selection { background: rgba(255, 63, 208, .35); }
+        .entrada {
+            width: 100%; height: 80px; padding: 12px 14px; font-size: 14px; line-height: 1.5;
+            background: rgba(0, 0, 0, .25);
+        }
+
+        /* resultados */
+        .resultados { min-height: 0; }
+        .tab {
+            font-family: var(--ui); font-weight: 700; font-size: 13px; letter-spacing: .12em; text-transform: uppercase;
+            background: none; border: 0; color: var(--muted); padding: 6px 14px; cursor: pointer;
+            border-radius: 999px;
+        }
+        .tab:hover { color: var(--blush); }
+        .tab.activa {
+            color: #2a0a24; background: linear-gradient(90deg, var(--rose), var(--lilac));
+            box-shadow: 0 0 14px rgba(255, 63, 208, .45);
+        }
+        .panel { flex: 1; min-height: 0; overflow: auto; }
+        .consola {
+            margin: 0; min-height: 100%; padding: 16px 18px;
+            background: var(--code); color: #fbeeff;
+            font-family: var(--mono); font-size: 13.5px; line-height: 1.65; white-space: pre-wrap;
+        }
+        .consola.vacia { color: #715a87; }
+        .consola .nodo { color: var(--blush); }
+        .consola .term { color: var(--cyan); }
+        .consola .conector { color: #5f4a7a; }
+
+        .pill {
+            font-weight: 700; font-size: 12px; letter-spacing: .12em; text-transform: uppercase;
+            padding: 4px 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px;
+            background: rgba(0, 0, 0, .3);
+        }
+        .pill.ok { color: var(--cyan); border-color: rgba(126, 243, 255, .6); box-shadow: 0 0 12px rgba(126, 243, 255, .3); }
+        .pill.err { color: #ff6fa8; border-color: #ff6fa8; box-shadow: 0 0 12px rgba(255, 111, 168, .45); }
+        .pill.run { color: var(--rose); border-color: var(--rose); animation: pulso 1s infinite alternate; }
+        @keyframes pulso { from { opacity: 1; } to { opacity: .4; } }
+
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-thumb { background: rgba(255, 143, 216, .45); border-radius: 999px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+
+        @media (max-width: 1000px) {
+            main { grid-template-columns: 1fr; grid-template-rows: auto; }
+            .recientes-card { display: none; }
+            .columna { min-height: 480px; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="marca">:)</div>
+    <div class="titulo">
+        <h1>COMPILADOR MICRO-C</h1>
+    </div>
+    <div class="espacio"></div>
+    <div class="estado-sistema">en línea</div>
+    <label class="switch">
+        <input type="checkbox" id="plegar" checked>
+        <span class="pista"></span>
+        Plegar constantes
+    </label>
+    <button class="btn primario" id="ejecutar">▶ Ejecutar <kbd>Ctrl+Enter</kbd></button>
+</header>
+
+<main>
+    <aside class="card recientes-card">
+        <div class="card-head">Recientes</div>
+        <ul class="recientes" id="recientes"></ul>
+    </aside>
+
+    <section class="columna col-codigo">
+        <div class="card">
+            <div class="card-head">
+                <span class="chip" id="nombre">Sin archivo</span>
+                <span class="espacio"></span>
+                <button class="btn sec" id="abrir">Abrir</button>
+                <button class="btn sec" id="guardar">Guardar</button>
+                <input type="file" id="archivoInput" accept=".c,.txt" hidden>
+            </div>
+            <div class="editor">
+                <div class="nums" id="nums">1</div>
+                <textarea class="codigo" id="codigo" spellcheck="false"
+                          placeholder="Escribe tu programa µ-C aquí, o abre un archivo..."></textarea>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-head">Entrada estándar</div>
+            <textarea class="entrada" id="entrada" spellcheck="false"
+                      placeholder="Lo que el programa lee con scanf (por ejemplo: 7)"></textarea>
+        </div>
+    </section>
+
+    <section class="columna">
+        <div class="card resultados">
+            <div class="card-head">
+                <button class="tab activa" data-panel="p-salida">Output</button>
+                <button class="tab" data-panel="p-llvm">LLVM</button>
+                <button class="tab" data-panel="p-arbol">AST</button>
+                <span class="espacio"></span>
+                <button class="btn sec" id="copiar" hidden>Copiar LLVM</button>
+                <span class="pill" id="estado">Listo</span>
+            </div>
+            <div class="panel" id="p-salida">
+                <pre class="consola vacia" id="salida">Aquí aparece la salida del programa.</pre>
+            </div>
+            <div class="panel" id="p-llvm" hidden>
+                <pre class="consola" id="llvm"></pre>
+            </div>
+            <div class="panel" id="p-arbol" hidden>
+                <pre class="consola vacia" id="arbol">El árbol de análisis aparece al ejecutar.</pre>
+            </div>
+        </div>
+    </section>
+</main>
+
+<script>
+    const $ = s => document.querySelector(s);
+    const codigo = $('#codigo'), nums = $('#nums'), entrada = $('#entrada');
+    const salida = $('#salida'), llvmOut = $('#llvm'), arbol = $('#arbol');
+    const estado = $('#estado'), btn = $('#ejecutar'), plegar = $('#plegar');
+    const nombre = $('#nombre'), listaRec = $('#recientes'), copiar = $('#copiar');
+
+    let archivo = 'programa.c';
+    let recientes = JSON.parse(localStorage.getItem('recientes') || '[]');
+
+    function actualizarNumeros() {
+        const n = codigo.value.split('\n').length;
+        nums.textContent = Array.from({ length: n }, (_, i) => i + 1).join('\n');
+    }
+    codigo.addEventListener('input', actualizarNumeros);
+    codigo.addEventListener('scroll', () => { nums.scrollTop = codigo.scrollTop; });
+
+
+    codigo.addEventListener('keydown', e => {
+        if (e.key === 'Tab') {
+            e.preventDefault();
+            codigo.setRangeText('    ', codigo.selectionStart, codigo.selectionEnd, 'end');
+            actualizarNumeros();
+        }
+    });
+
+    document.addEventListener('keydown', e => {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+            e.preventDefault();
+            ejecutar();
+        }
+    });
+
+    document.querySelectorAll('.tab').forEach(t => {
+        t.onclick = () => {
+            document.querySelectorAll('.tab').forEach(x => x.classList.remove('activa'));
+            t.classList.add('activa');
+            document.querySelectorAll('.panel').forEach(p => p.hidden = p.id !== t.dataset.panel);
+            copiar.hidden = t.dataset.panel !== 'p-llvm';
+        };
+    });
+
+    function poner(tipo, texto) {
+        estado.className = 'pill ' + tipo;
+        estado.textContent = texto;
+    }
+
+    const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+
+    function pintarArbol(texto) {
+        if (!texto.trim()) {
+            arbol.classList.add('vacia');
+            arbol.textContent = 'El código no se pudo analizar.';
+            return;
+        }
+        arbol.classList.remove('vacia');
+        arbol.innerHTML = texto.split('\n').filter(l => l.length).map(l => {
+            const m = l.match(/^([│├└─ ]*)(.*)$/);
+            const clase = m[2].startsWith("'") ? 'term' : 'nodo';
+            return '<span class="conector">' + esc(m[1]) + '</span><span class="' + clase + '">' + esc(m[2]) + '</span>';
+        }).join('\n');
+    }
+
+    // ejecutar: manda el codigo al servidor y muestra salida, LLVM y arbol
+    async function ejecutar() {
+        btn.disabled = true;
+        poner('run', 'Compilando…');
+        salida.classList.remove('vacia');
+        salida.textContent = 'Compilando y ejecutando…';
+        llvmOut.textContent = '';
+
+        const cuerpo = new URLSearchParams({
+            codigo: codigo.value,
+            stdin: entrada.value,
+            plegar: plegar.checked ? '1' : '0'
+        });
+
+        try {
+            const r = await fetch('/ejecutar', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: cuerpo
+            });
+            const d = await r.json();
+            salida.textContent = d.output;
+            llvmOut.textContent = d.llvm;
+            pintarArbol(d.ast);
+
+            const m = d.output.match(/Código de salida: (-?\d+)/);
+            if (m && d.llvm) poner('ok', 'Exitoso · código ' + m[1]);
+            else poner('err', 'Error');
+        } catch (e) {
+            salida.textContent = 'No se pudo conectar con el servidor: ' + e;
+            poner('err', 'Error');
+        } finally {
+            btn.disabled = false;
+        }
+    }
+    btn.onclick = ejecutar;
+
+    // abrir y guardar
+    $('#abrir').onclick = () => $('#archivoInput').click();
+    $('#archivoInput').onchange = async e => {
+        const f = e.target.files[0];
+        if (f) cargar(f.name, await f.text());
+        e.target.value = '';
+    };
+
+    $('#guardar').onclick = () => {
+        const blob = new Blob([codigo.value], { type: 'text/plain;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = archivo.endsWith('.c') ? archivo : archivo + '.c';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    };
+
+    copiar.onclick = () => navigator.clipboard.writeText(llvmOut.textContent);
+
+    // recientes (se guardan en el navegador)
+    function cargar(nom, texto) {
+        archivo = nom;
+        nombre.textContent = nom;
+        codigo.value = texto;
+        actualizarNumeros();
+        recientes = [{ nombre: nom, texto }, ...recientes.filter(r => r.nombre !== nom)].slice(0, 8);
+        localStorage.setItem('recientes', JSON.stringify(recientes));
+        pintarRecientes();
+    }
+
+    function pintarRecientes() {
+        listaRec.innerHTML = '';
+        if (!recientes.length) {
+            listaRec.innerHTML = '<li class="vacio">Aún no hay archivos</li>';
+            return;
+        }
+        recientes.forEach(r => {
+            const li = document.createElement('li');
+            li.textContent = r.nombre;
+            li.title = r.nombre;
+            li.onclick = () => cargar(r.nombre, r.texto);
+            listaRec.appendChild(li);
+        });
+    }
+
+    // inicio: editor vacio
+    actualizarNumeros();
+    pintarRecientes();
+</script>
+</body>
+</html>

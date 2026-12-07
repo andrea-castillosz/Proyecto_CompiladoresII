@@ -22,7 +22,8 @@ public class PlegadoConstantes extends MicroCBaseVisitor<Integer> {
         if (valor != null) constantes.put(nodo, valor);
         return valor;
     }
-
+    // todos los enteros son de 16 bits: un resultado fuera de rango se envuelve
+    private static int w(int v) { return (short) v; }
     // valor de un entero, decimal o hexadecimal
     public static int valorEntero(String txt) {
         if (txt.startsWith("0x") || txt.startsWith("0X")) {
@@ -49,7 +50,7 @@ public class PlegadoConstantes extends MicroCBaseVisitor<Integer> {
 
     @Override
     public Integer visitNumConst(MicroCParser.NumConstContext ctx) {
-        return marcar(ctx, valorEntero(ctx.getText()));
+        return marcar(ctx, w(valorEntero(ctx.getText())));
     }
 
     @Override
@@ -109,7 +110,7 @@ public class PlegadoConstantes extends MicroCBaseVisitor<Integer> {
         Integer v = visit(ctx.factor());
         if (v == null) return null;
         plegadas++;
-        return marcar(ctx, ctx.addOp().getText().equals("-") ? -v : v);
+        return marcar(ctx, w(ctx.addOp().getText().equals("-") ? -v : v));
     }
 
     @Override
@@ -118,7 +119,7 @@ public class PlegadoConstantes extends MicroCBaseVisitor<Integer> {
         Integer b = visit(ctx.term());
         if (a == null || b == null) return null;
         plegadas++;
-        return marcar(ctx, ctx.addOp().getText().equals("+") ? a + b : a - b);
+        return marcar(ctx, w(ctx.addOp().getText().equals("+") ? a + b : a - b));
     }
 
     @Override
@@ -130,12 +131,11 @@ public class PlegadoConstantes extends MicroCBaseVisitor<Integer> {
             // division entre cero no se pliega, que falle al correr
             if (b == 0) return null;
             plegadas++;
-            return marcar(ctx, a / b);
+            return marcar(ctx, w(a / b));
         }
         plegadas++;
-        return marcar(ctx, a * b);
+        return marcar(ctx, w(a * b));
     }
-
     // comparaciones: el resultado es 1 o 0
     @Override
     public Integer visitRelational(MicroCParser.RelationalContext ctx) {
