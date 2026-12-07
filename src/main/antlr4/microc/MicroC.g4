@@ -38,6 +38,7 @@ statement
     | '{' statementList '}'                               # Block
     | 'break' ';'                                         # Break
     | 'continue' ';'                                      # Continue
+    | 'repeat' statementList 'until' '(' expression ')' ';'  # RepeatUntil
     ;
 
 expression

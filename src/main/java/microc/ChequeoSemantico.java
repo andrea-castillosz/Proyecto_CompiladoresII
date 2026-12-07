@@ -48,6 +48,16 @@ public class ChequeoSemantico extends MicroCBaseVisitor<String> {
         return "int";
     }
 
+
+    @Override
+    public String visitRepeatUntil(MicroCParser.RepeatUntilContext ctx) {
+        profundidadWhile++;
+        visit(ctx.statementList());
+        profundidadWhile--;
+        exigirCondicion(ctx.expression());
+        return null;
+    }
+
     private void exigirCondicion(MicroCParser.ExpressionContext e) {
         String tipo = visit(e);
         if (!numerico(tipo)) {
@@ -60,6 +70,7 @@ public class ChequeoSemantico extends MicroCBaseVisitor<String> {
                 && Objects.equals(previo.paramTipos(), tipos)
                 && previo.variadica() == variadica;
     }
+
 
     // ------------------------------------------------------ nivel superior
 
