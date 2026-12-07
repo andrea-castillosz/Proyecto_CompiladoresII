@@ -1,7 +1,5 @@
 # Compilador Micro-C
 
-Compilador de **µ-C (Micro-C)
-
 ## Características
 
 - Análisis léxico y sintáctico con ANTLR 4 (`src/main/antlr4/microc/MicroC.g4`).
