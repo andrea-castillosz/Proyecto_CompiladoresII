@@ -72,6 +72,12 @@ public class ServidorWeb {
         String llTexto = Files.readString(ll, StandardCharsets.UTF_8);
 
 
+        Path carpetaPruebas = Path.of("pruebas");
+        Files.createDirectories(carpetaPruebas);
+        Files.writeString(carpetaPruebas.resolve("Ultimo.c"), codigo, StandardCharsets.UTF_8);
+        Files.copy(ll, carpetaPruebas.resolve("Ultimo.ll"), StandardCopyOption.REPLACE_EXISTING);
+
+
         Path exe = dir.resolve("programa.exe");
         Resultado enlace = proceso(List.of(CLANG, ll.toString(), "-o", exe.toString(),
                 "-Xlinker", "/defaultlib:legacy_stdio_definitions.lib"), null);
