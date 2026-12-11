@@ -29,7 +29,7 @@ public class ChequeoSemantico extends MicroCBaseVisitor<String> {
         return "int".equals(t) || "char".equals(t);
     }
 
-    /** int y char son intercambiables (decisión de diseño, ver informe). */
+
     private static boolean compatibles(String a, String b) {
         return a.equals(b) || (numerico(a) && numerico(b));
     }
@@ -112,11 +112,11 @@ public class ChequeoSemantico extends MicroCBaseVisitor<String> {
 
         Simbolo previo = tabla.buscarEnAmbitoActual(nombre.getText());
         if (previo != null) {
-            if (previo.esPredefinida()) return null; // p. ej. un prototipo de printf
+            if (previo.esPredefinida()) return null;
             if (previo.categoria() != Categoria.FUNCION || !mismaFirma(previo, ret, tipos, variadica)) {
                 throw error(nombre, "'" + nombre.getText() + "' no coincide con su declaración previa de la línea " + previo.linea());
             }
-            return null; // redeclaración idéntica: permitida
+            return null;
         }
         tabla.declarar(new Simbolo(nombre.getText(), ret, Categoria.FUNCION, nombre.getLine(), nombre.getCharPositionInLine(), tipos, variadica, false), nombre);
         return null;

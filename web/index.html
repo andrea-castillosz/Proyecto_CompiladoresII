@@ -365,7 +365,8 @@
         const cuerpo = new URLSearchParams({
             codigo: codigo.value,
             stdin: entrada.value,
-            plegar: plegar.checked ? '1' : '0'
+            plegar: plegar.checked ? '1' : '0',
+            nombre: archivo
         });
 
         try {
