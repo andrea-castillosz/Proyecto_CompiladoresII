@@ -32,7 +32,8 @@ public class ServidorWeb {
                 Map<String, String> campos = formulario(cuerpo);
                 String[] r = correr(campos.getOrDefault("codigo", ""),
                         campos.getOrDefault("stdin", ""),
-                        "1".equals(campos.get("plegar")));
+                        "1".equals(campos.get("plegar")),
+                        campos.getOrDefault("nombre", "programa.c"));
                 String json = "{\"output\":" + json(r[0])
                         + ",\"llvm\":" + json(r[1])
                         + ",\"ast\":" + json(r[2]) + "}";
@@ -50,14 +51,15 @@ public class ServidorWeb {
         System.out.println("Abre http://localhost:" + PUERTO + " en el navegador");
     }
 
-    private static String[] correr(String codigo, String stdin, boolean plegarCte) throws Exception {
+
+    private static String[] correr(String codigo, String stdin, boolean plegarCte, String nombre) throws Exception {
         String ast = ArbolTexto.generar(codigo);
 
         Path dir = Files.createTempDirectory("microc");
         Path fuente = dir.resolve("programa.c");
         Files.writeString(fuente, codigo, StandardCharsets.UTF_8);
 
-
+        // 1. compilador: genera programa.ll o imprime los errores
         List<String> cmd = new ArrayList<>(List.of(
                 Path.of(System.getProperty("java.home"), "bin", "java").toString(),
                 "-cp", System.getProperty("java.class.path"),
@@ -74,10 +76,11 @@ public class ServidorWeb {
 
         Path carpetaPruebas = Path.of("pruebas");
         Files.createDirectories(carpetaPruebas);
-        Files.writeString(carpetaPruebas.resolve("Ultimo.c"), codigo, StandardCharsets.UTF_8);
-        Files.copy(ll, carpetaPruebas.resolve("Ultimo.ll"), StandardCopyOption.REPLACE_EXISTING);
+        String base = nombreSeguro(nombre);
+        Files.writeString(carpetaPruebas.resolve(base + ".c"), codigo, StandardCharsets.UTF_8);
+        Files.copy(ll, carpetaPruebas.resolve(base + ".ll"), StandardCopyOption.REPLACE_EXISTING);
 
-
+        //clang: convierte el .ll en ejecutable
         Path exe = dir.resolve("programa.exe");
         Resultado enlace = proceso(List.of(CLANG, ll.toString(), "-o", exe.toString(),
                 "-Xlinker", "/defaultlib:legacy_stdio_definitions.lib"), null);
@@ -85,10 +88,16 @@ public class ServidorWeb {
             return new String[]{"Error al generar el ejecutable:\n" + enlace.texto(), llTexto, ast};
         }
 
+
         Resultado corrida = proceso(List.of(exe.toString()), stdin);
         return new String[]{corrida.texto() + "Código de salida: " + corrida.codigo() + "\n", llTexto, ast};
     }
 
+
+    private static String nombreSeguro(String nombre) {
+        String base = nombre.replaceAll("\\.c$", "").replaceAll("[^A-Za-z0-9_-]", "_");
+        return base.isBlank() ? "programa" : base;
+    }
 
     private static Resultado proceso(List<String> cmd, String stdin) throws Exception {
         Process p = new ProcessBuilder(cmd).redirectErrorStream(true).start();
@@ -98,6 +107,7 @@ public class ServidorWeb {
         String texto = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
         return new Resultado(texto, p.waitFor());
     }
+
 
     private static Map<String, String> formulario(String cuerpo) {
         Map<String, String> m = new HashMap<>();
@@ -109,6 +119,7 @@ public class ServidorWeb {
         }
         return m;
     }
+
 
     private static String json(String s) {
         StringBuilder b = new StringBuilder("\"");

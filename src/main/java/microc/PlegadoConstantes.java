@@ -4,12 +4,10 @@ import org.antlr.v4.runtime.tree.ParseTree;
 import java.util.IdentityHashMap;
 import java.util.Map;
 
-// optimizacion plegado de constantes
-// si una expresion se puede calcular al compilar (2 + 3), se reemplaza por su resultado (5)
-// cada visita devuelve el valor si es constante, o null si no lo es
+
 public class PlegadoConstantes extends MicroCBaseVisitor<Integer> {
 
-    // nodos del arbol cuyo valor ya se conoce
+
     private final Map<ParseTree, Integer> constantes = new IdentityHashMap<>();
     private int plegadas = 0;
 
@@ -17,14 +15,14 @@ public class PlegadoConstantes extends MicroCBaseVisitor<Integer> {
 
     public int getPlegadas() { return plegadas; }
 
-    // guarda el valor del nodo si se conoce
+
     private Integer marcar(ParseTree nodo, Integer valor) {
         if (valor != null) constantes.put(nodo, valor);
         return valor;
     }
-    // todos los enteros son de 16 bits: un resultado fuera de rango se envuelve
+
     private static int w(int v) { return (short) v; }
-    // valor de un entero, decimal o hexadecimal
+
     public static int valorEntero(String txt) {
         if (txt.startsWith("0x") || txt.startsWith("0X")) {
             return Integer.parseInt(txt.substring(2), 16);
@@ -32,7 +30,7 @@ public class PlegadoConstantes extends MicroCBaseVisitor<Integer> {
         return Integer.parseInt(txt);
     }
 
-    // valor de un char: su codigo ascii
+
     public static int valorChar(String txt) {
         if (txt.charAt(1) == '\\') {
             char c = txt.charAt(2);
@@ -46,7 +44,7 @@ public class PlegadoConstantes extends MicroCBaseVisitor<Integer> {
         return txt.charAt(1);
     }
 
-    // constantes
+
 
     @Override
     public Integer visitNumConst(MicroCParser.NumConstContext ctx) {
@@ -61,11 +59,10 @@ public class PlegadoConstantes extends MicroCBaseVisitor<Integer> {
     @Override
     public Integer visitStringConst(MicroCParser.StringConstContext ctx) { return null; }
 
-    // una variable no es constante
+
     @Override
     public Integer visitIdFactor(MicroCParser.IdFactorContext ctx) { return null; }
 
-    // reglas que solo pasan el valor hacia arriba
 
     @Override
     public Integer visitConstFactor(MicroCParser.ConstFactorContext ctx) {
@@ -102,9 +99,7 @@ public class PlegadoConstantes extends MicroCBaseVisitor<Integer> {
         return marcar(ctx, visit(ctx.equalityExpression()));
     }
 
-    // operaciones que se pueden calcular
 
-    // -x o +x
     @Override
     public Integer visitUnaryFactor(MicroCParser.UnaryFactorContext ctx) {
         Integer v = visit(ctx.factor());
@@ -136,7 +131,7 @@ public class PlegadoConstantes extends MicroCBaseVisitor<Integer> {
         plegadas++;
         return marcar(ctx, w(a * b));
     }
-    // comparaciones: el resultado es 1 o 0
+
     @Override
     public Integer visitRelational(MicroCParser.RelationalContext ctx) {
         Integer a = visit(ctx.simpleExpression(0));
@@ -162,9 +157,7 @@ public class PlegadoConstantes extends MicroCBaseVisitor<Integer> {
         return marcar(ctx, r ? 1 : 0);
     }
 
-    // nodos que no son constantes pero hay que recorrer por dentro
 
-    // la asignacion no es constante, pero su lado derecho si se puede plegar
     @Override
     public Integer visitAssign(MicroCParser.AssignContext ctx) {
         visit(ctx.equalityExpression(0));
@@ -172,7 +165,6 @@ public class PlegadoConstantes extends MicroCBaseVisitor<Integer> {
         return null;
     }
 
-    // la llamada no es constante, pero sus argumentos si se pueden plegar
     @Override
     public Integer visitCallArgs(MicroCParser.CallArgsContext ctx) {
         for (var e : ctx.expressionList().expression()) visit(e);

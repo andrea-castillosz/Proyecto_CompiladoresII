@@ -14,7 +14,7 @@ public class TablaSimbolos {
             this(nombre, tipo, categoria, linea, columna, null, false, false);
         }
 
-        /** printf y scanf se crean con línea 0. */
+
         public boolean esPredefinida() { return linea == 0; }
     }
 
@@ -46,17 +46,16 @@ public class TablaSimbolos {
         actual.put(s.nombre(), s);
     }
 
-    /** Busca solo en el ámbito más interno (null si no está). */
+
     public Simbolo buscarEnAmbitoActual(String nombre) {
         return ambitos.peek().get(nombre);
     }
 
-    /** Reemplaza un símbolo ya existente en el ámbito actual (prototipo -> definición). */
+
     public void reemplazarEnActual(Simbolo s) {
         ambitos.peek().put(s.nombre(), s);
     }
 
-    /** Busca del ámbito más interno al global; null si no existe. */
     public Simbolo buscarSilencioso(String nombre) {
         for (Map<String, Simbolo> ambito : ambitos) {
             Simbolo s = ambito.get(nombre);
